@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alerting-rules
+  namespace: microservices
+data:
+  alerting-rules.yml: |
+    groups:
+      - name: microservices-alerts
+        rules:
+          # High error rate
+          - alert: HighErrorRate
+            expr: rate(gateway_http_requests_total{status=~"5.."}[5m]) > 0.1
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "High 5xx error rate on API Gateway"
+              description: "Error rate is {{ $value }} req/s for the last 5 minutes"
+
+          # High latency
+          - alert: HighLatency
+            expr: histogram_quantile(0.95, rate(gateway_http_request_duration_seconds_bucket[5m])) > 2
+            for: 3m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High P95 latency on API Gateway"
+              description: "P95 latency is {{ $value }}s"
+
+          # Pod crash looping
+          - alert: PodCrashLooping
+            expr: rate(kube_pod_container_status_restarts_total{namespace="microservices"}[15m]) > 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pod {{ $labels.pod }} is crash looping"
+
+          # High CPU usage
+          - alert: HighCPUUsage
+            expr: rate(container_cpu_usage_seconds_total{namespace="microservices"}[5m]) > 0.8
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High CPU usage on {{ $labels.pod }}"
+
+          # High memory usage
+          - alert: HighMemoryUsage
+            expr: container_memory_usage_bytes{namespace="microservices"} / container_spec_memory_limit_bytes > 0.85
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High memory usage on {{ $labels.pod }}"
+
+          # Service down
+          - alert: ServiceDown
+            expr: up{job="microservices"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Service {{ $labels.instance }} is down"

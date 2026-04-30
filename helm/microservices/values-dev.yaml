@@ -1,0 +1,30 @@
+# Development environment overrides
+
+apiGateway:
+  replicas: 1
+  hpa:
+    enabled: false
+  resources:
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+userService:
+  replicas: 1
+  hpa:
+    enabled: false
+
+orderService:
+  replicas: 1
+  hpa:
+    enabled: false
+
+mongodb:
+  storage: 1Gi
+
+monitoring:
+  prometheus:
+    retention: 7d
+
+ingress:
+  host: localhost

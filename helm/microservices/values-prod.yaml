@@ -1,0 +1,54 @@
+# Production environment overrides
+
+apiGateway:
+  replicas: 3
+  hpa:
+    minReplicas: 3
+    maxReplicas: 12
+    targetCPU: 60
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+userService:
+  replicas: 3
+  hpa:
+    minReplicas: 3
+    maxReplicas: 10
+
+orderService:
+  replicas: 3
+  hpa:
+    minReplicas: 3
+    maxReplicas: 10
+
+notificationService:
+  replicas: 2
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPU: 75
+
+mongodb:
+  storage: 10Gi
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+
+monitoring:
+  prometheus:
+    retention: 30d
+  grafana:
+    adminPassword: "change-in-prod-secret"
+
+ingress:
+  host: api.myplatform.com

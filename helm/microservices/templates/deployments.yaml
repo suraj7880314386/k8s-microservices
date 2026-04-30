@@ -1,0 +1,16 @@
+{{- $global := .Values.global -}}
+
+{{/* API Gateway */}}
+{{ include "microservices.deployment" (dict "name" "api-gateway" "global" $global "chartName" .Chart.Name "replicas" .Values.apiGateway.replicas "image" .Values.apiGateway.image "port" .Values.apiGateway.port "resources" .Values.apiGateway.resources) }}
+
+---
+{{/* User Service */}}
+{{ include "microservices.deployment" (dict "name" "user-service" "global" $global "chartName" .Chart.Name "replicas" .Values.userService.replicas "image" .Values.userService.image "port" .Values.userService.port "resources" .Values.userService.resources) }}
+
+---
+{{/* Order Service */}}
+{{ include "microservices.deployment" (dict "name" "order-service" "global" $global "chartName" .Chart.Name "replicas" .Values.orderService.replicas "image" .Values.orderService.image "port" .Values.orderService.port "resources" .Values.orderService.resources) }}
+
+---
+{{/* Notification Service */}}
+{{ include "microservices.deployment" (dict "name" "notification-service" "global" $global "chartName" .Chart.Name "replicas" .Values.notificationService.replicas "image" .Values.notificationService.image "port" .Values.notificationService.port "resources" .Values.notificationService.resources) }}

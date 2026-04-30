@@ -1,0 +1,179 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: microservices
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-config
+  namespace: microservices
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: Microservices
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-microservices
+  namespace: microservices
+data:
+  microservices.json: |
+    {
+      "dashboard": {
+        "title": "Microservices Platform",
+        "uid": "microservices-overview",
+        "panels": [
+          {
+            "title": "HTTP Request Rate",
+            "type": "timeseries",
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+            "targets": [{
+              "expr": "rate(gateway_http_requests_total[5m])",
+              "legendFormat": "{{method}} {{route}} {{status}}"
+            }]
+          },
+          {
+            "title": "Request Latency (P95)",
+            "type": "timeseries",
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+            "targets": [{
+              "expr": "histogram_quantile(0.95, rate(gateway_http_request_duration_seconds_bucket[5m]))",
+              "legendFormat": "P95 Latency"
+            }]
+          },
+          {
+            "title": "CPU Usage by Pod",
+            "type": "timeseries",
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+            "targets": [{
+              "expr": "rate(container_cpu_usage_seconds_total{namespace='microservices'}[5m])",
+              "legendFormat": "{{pod}}"
+            }]
+          },
+          {
+            "title": "Memory Usage by Pod",
+            "type": "timeseries",
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+            "targets": [{
+              "expr": "container_memory_usage_bytes{namespace='microservices'} / 1024 / 1024",
+              "legendFormat": "{{pod}} (MB)"
+            }]
+          },
+          {
+            "title": "Error Rate (5xx)",
+            "type": "stat",
+            "gridPos": { "h": 4, "w": 6, "x": 0, "y": 16 },
+            "targets": [{
+              "expr": "sum(rate(gateway_http_requests_total{status=~'5..'}[5m]))"
+            }]
+          },
+          {
+            "title": "Active Pods",
+            "type": "stat",
+            "gridPos": { "h": 4, "w": 6, "x": 6, "y": 16 },
+            "targets": [{
+              "expr": "count(up{job='microservices'} == 1)"
+            }]
+          },
+          {
+            "title": "Notifications Sent",
+            "type": "stat",
+            "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 },
+            "targets": [{
+              "expr": "sum(notif_svc_notifications_total)"
+            }]
+          },
+          {
+            "title": "Total Requests",
+            "type": "stat",
+            "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
+            "targets": [{
+              "expr": "sum(gateway_http_requests_total)"
+            }]
+          }
+        ]
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.0.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: "admin"
+            - name: GF_SERVER_ROOT_URL
+              value: "http://microservices.local/grafana"
+            - name: GF_SERVER_SERVE_FROM_SUB_PATH
+              value: "true"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboards-config
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboard-files
+              mountPath: /var/lib/grafana/dashboards
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana-datasources
+        - name: dashboards-config
+          configMap:
+            name: grafana-dashboards-config
+        - name: dashboard-files
+          configMap:
+            name: grafana-dashboard-microservices
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: microservices
+spec:
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000

@@ -1,0 +1,103 @@
+# Default values for microservices platform
+
+global:
+  namespace: microservices
+  imageTag: latest
+  imagePullPolicy: IfNotPresent
+
+# ─── API Gateway ──────────────────────────────────────────
+apiGateway:
+  replicas: 2
+  image: microservices/api-gateway
+  port: 3000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "300m"
+      memory: "256Mi"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPU: 70
+
+# ─── User Service ─────────────────────────────────────────
+userService:
+  replicas: 2
+  image: microservices/user-service
+  port: 3001
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "250m"
+      memory: "256Mi"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPU: 70
+
+# ─── Order Service ────────────────────────────────────────
+orderService:
+  replicas: 2
+  image: microservices/order-service
+  port: 3002
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "250m"
+      memory: "256Mi"
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPU: 70
+
+# ─── Notification Service ────────────────────────────────
+notificationService:
+  replicas: 1
+  image: microservices/notification-service
+  port: 3003
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "150m"
+      memory: "128Mi"
+  hpa:
+    enabled: false
+
+# ─── MongoDB ─────────────────────────────────────────────
+mongodb:
+  enabled: true
+  image: mongo:7
+  storage: 2Gi
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ─── Monitoring ──────────────────────────────────────────
+monitoring:
+  prometheus:
+    enabled: true
+    retention: 15d
+  grafana:
+    enabled: true
+    adminPassword: admin
+
+# ─── Ingress ─────────────────────────────────────────────
+ingress:
+  enabled: true
+  host: microservices.local
+  className: nginx
